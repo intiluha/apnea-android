@@ -15,7 +15,11 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
-enum class Cue { HOLD, REST, TICK, DONE, INHALE }
+enum class Cue {
+    HOLD, REST, TICK, DONE, INHALE,
+    /** Silent, vibration-only heads-up: the hold starts in 20 s / 10 s. */
+    HOLD_IN_20, HOLD_IN_10,
+}
 
 /** Soft synthesized tones (same pitches as the web app) plus haptics, so you can train eyes-closed. */
 class Cues(context: Context) {
@@ -40,6 +44,7 @@ class Cues(context: Context) {
         Cue.TICK -> tone(660.0, 0.08, 0.08)
         Cue.DONE -> { tone(523.0, 0.18, 0.14); tone(784.0, 0.4, 0.14) }
         Cue.INHALE -> tone(440.0, 0.25, 0.09, triangle = true)
+        Cue.HOLD_IN_20, Cue.HOLD_IN_10 -> Unit
     }
 
     private fun buzz(cue: Cue) {
@@ -50,6 +55,9 @@ class Cues(context: Context) {
             Cue.TICK -> VibrationEffect.createOneShot(25, 90)
             Cue.DONE -> VibrationEffect.createWaveform(longArrayOf(0, 80, 90, 80, 90, 200), intArrayOf(0, 180, 0, 180, 0, 220), -1)
             Cue.INHALE -> VibrationEffect.createOneShot(60, 120)
+            // one long pulse per 10 s left
+            Cue.HOLD_IN_20 -> VibrationEffect.createWaveform(longArrayOf(0, 200, 200, 200), intArrayOf(0, 200, 0, 200), -1)
+            Cue.HOLD_IN_10 -> VibrationEffect.createOneShot(200, 200)
         }
         v.vibrate(effect)
     }

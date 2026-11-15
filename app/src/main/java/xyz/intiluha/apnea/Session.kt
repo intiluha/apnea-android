@@ -44,6 +44,9 @@ class Session(
     private var idx = 0
     private var phaseStart = 0.0
     private var lastTick = -1
+    /** Seconds from the end of the current phase to the next hold; null if no heads-up applies. */
+    private var holdLead: Int? = null
+    private var lastWarn = -1
     private var idle: Frame = idleFrame()
 
     val phase get() = phases.getOrNull(idx)
@@ -83,6 +86,8 @@ class Session(
         idx = n
         phaseStart = now
         lastTick = -1
+        lastWarn = -1
+        holdLead = leadToHold(n)
         val k = phases[n].kind
         cue(
             when {
@@ -91,6 +96,17 @@ class Session(
                 else -> Cue.INHALE
             }
         )
+    }
+
+    /** Total duration of the phases between phase [n] and the hold it leads into (not in box breathing). */
+    private fun leadToHold(n: Int): Int? {
+        if (mode == Mode.BOX || phases[n].kind == Kind.HOLD) return null
+        var lead = 0
+        for (i in n + 1 until phases.size) {
+            if (phases[i].kind == Kind.HOLD) return lead
+            lead += phases[i].dur ?: return null
+        }
+        return null
     }
 
     private fun advance(now: Double) {
@@ -144,6 +160,13 @@ class Session(
             timer = fmt(whole)
             // tick on the last 3 seconds
             if (whole in 1..3 && whole != lastTick) { lastTick = whole; cue(Cue.TICK) }
+            // heads-up 20 s and 10 s before the hold; not at the very start of a phase, where it
+            // would land on top of the phase's own cue
+            val toHold = holdLead?.let { it + whole }
+            if ((toHold == 20 || toHold == 10) && whole < dur && toHold != lastWarn) {
+                lastWarn = toHold
+                cue(if (toHold == 20) Cue.HOLD_IN_20 else Cue.HOLD_IN_10)
+            }
         } else {
             // open-ended hold: count up, ring nearly full and gently breathing
             timer = fmt(floor(elapsed))

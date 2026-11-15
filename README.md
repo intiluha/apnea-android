@@ -12,7 +12,7 @@ a dry static breath-hold trainer. Kotlin + Jetpack Compose, no network permissio
 - **O₂ table**: 8 rounds, recovery fixed at 2:00, holds rising from ~40 % to ~85 % of your best.
 - **Box breathing**: 8 cycles of 4-4-4-4.
 - Breathing orb and progress ring, *Hold now → / Skip → / Next →*, a session-plan preview, stats (best, last, sessions) and history, with JSON import/export of the log.
-- Tone cues (same pitches as the web app) plus **vibration cues**, so you can train eyes-closed. The screen stays on during a session.
+- Tone cues (same pitches as the web app) plus **vibration cues**, so you can train eyes-closed. Outside box breathing, a silent double buzz 20 s and a single buzz 10 s before each hold tell you it is coming. The screen stays on during a session.
 
 The max-hold setting and your personal best are the same number, as in the original: tables are always sized from your best.
 

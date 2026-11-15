@@ -121,6 +121,29 @@ class LogicTest {
         cues.clear()
         var t = 0.0
         while (t < 119.9) { s.tick(t); t += 1.0 / 60 }
-        assertEquals(listOf(Cue.TICK, Cue.TICK, Cue.TICK), cues)
+        assertEquals(listOf(Cue.HOLD_IN_20, Cue.HOLD_IN_10, Cue.TICK, Cue.TICK, Cue.TICK), cues)
+    }
+
+    /** Runs a whole session at 60 fps and returns when (s, rounded) each hold heads-up fired. */
+    private fun headsUps(mode: Mode, until: Double): List<Pair<Cue, Int>> {
+        var t = 0.0
+        val got = mutableListOf<Pair<Cue, Int>>()
+        val s = Session({ if (it == Cue.HOLD_IN_20 || it == Cue.HOLD_IN_10) got += it to Math.round(t).toInt() }) {}
+        s.select(mode)
+        s.start(0.0, true, 60)
+        while (t < until && s.running) { s.tick(t); t += 1.0 / 60 }
+        return got
+    }
+
+    @Test fun headsUpBeforeHold() {
+        // max hold: 40 s breathe-up + 4 s final breath, so the hold starts at 44 s
+        assertEquals(listOf(Cue.HOLD_IN_20 to 24, Cue.HOLD_IN_10 to 34), headsUps(Mode.FREE, 60.0))
+        // CO2 with a 30 s hold: rests 120, 105, ... 30, 15; the 15 s rest only gets the 10 s cue
+        val co2 = headsUps(Mode.CO2, 1e4)
+        assertEquals(15, co2.size)
+        assertEquals(listOf(Cue.HOLD_IN_20 to 100, Cue.HOLD_IN_10 to 110, Cue.HOLD_IN_20 to 235), co2.take(3))
+        assertEquals(Cue.HOLD_IN_10, co2.last().first)
+        assertEquals(16, headsUps(Mode.O2, 1e4).size)
+        assertEquals(emptyList<Pair<Cue, Int>>(), headsUps(Mode.BOX, 1e4))
     }
 }
